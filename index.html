@@ -1,0 +1,1313 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>线束捆直径计算器 · Swiss Minimal</title>
+<style>
+:root {
+  --bg: #ffffff;
+  --fg: #111111;
+  --muted: #666666;
+  --border: #111111;
+  --border-light: #dddddd;
+  --accent: #E31E24;
+  --surface: #fafafa;
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Helvetica Neue", Helvetica, Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--fg);
+  line-height: 1.5;
+  padding: 48px 32px;
+  min-height: 100vh;
+}
+
+.page-header {
+  max-width: 1200px;
+  margin: 0 auto 32px;
+  padding-bottom: 16px;
+}
+.page-header h1 {
+  font-size: 32px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+.page-header .subtitle {
+  font-size: 11px;
+  letter-spacing: 0.18em;
+  color: var(--muted);
+  text-transform: uppercase;
+  margin-top: 6px;
+}
+
+.grid-container {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: grid;
+  grid-template-columns: 280px 1fr 260px 240px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+}
+
+.panel {
+  padding: 32px 24px;
+  min-height: 540px;
+  display: flex;
+  flex-direction: column;
+}
+.panel:not(:last-child) {
+  border-right: 1px solid var(--border);
+}
+
+.panel-header {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  border-bottom: 1px solid var(--border-light);
+  padding-bottom: 14px;
+  margin-bottom: 24px;
+}
+.panel-number {
+  font-size: 11px;
+  color: var(--muted);
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+.panel-header h2 {
+  font-size: 13px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.wire-row, .manual-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--border-light);
+  flex-wrap: wrap;
+}
+.wire-row label, .manual-row label {
+  font-size: 13px;
+  flex-shrink: 0;
+  min-width: 70px;
+  width: 70px;
+  font-weight: 500;
+}
+.wire-row .value {
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.wire-row .value:hover { color: var(--accent); }
+
+.manual-row input {
+  width: 75px;
+  border: 1px solid var(--border);
+  padding: 6px 8px;
+  font-size: 13px;
+  text-align: right;
+  background: transparent;
+}
+.manual-row input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.unit {
+  font-size: 12px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+.panel-actions {
+  margin-top: auto;
+  padding-top: 24px;
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.btn {
+  padding: 8px 16px;
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: var(--fg);
+  cursor: pointer;
+  transition: all 0.15s ease;
+  white-space: nowrap;
+}
+.btn:hover {
+  background: var(--fg);
+  color: var(--bg);
+}
+.btn-primary {
+  background: var(--fg);
+  color: var(--bg);
+}
+.btn-primary:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+}
+.btn-secondary {
+  border-color: var(--border-light);
+  color: var(--muted);
+}
+.btn-secondary:hover {
+  border-color: var(--fg);
+  color: var(--fg);
+}
+.btn-calc {
+  background: var(--fg);
+  color: var(--bg);
+  padding: 4px 10px;
+  font-size: 9px;
+}
+.btn-remove {
+  padding: 4px 10px;
+  font-size: 9px;
+  margin-left: auto;
+  margin-top: 4px;
+  border-color: var(--border-light);
+  color: var(--muted);
+}
+.btn-remove:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--bg);
+}
+
+.param-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 32px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--border-light);
+}
+.param-row label {
+  font-size: 13px;
+  flex: 1;
+  font-weight: 500;
+}
+.param-row input {
+  width: 80px;
+  border: 1px solid var(--border);
+  padding: 8px 10px;
+  font-size: 13px;
+  text-align: right;
+  background: transparent;
+}
+.param-row input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.result-box {
+  border: 2px solid var(--border);
+  padding: 24px;
+  text-align: left;
+}
+.result-box .label, .result-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+.result-box .value, .result-value {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+}
+.result-unit {
+  font-size: 14px;
+  font-weight: 500;
+  margin-left: 4px;
+  color: var(--muted);
+}
+
+#canvas {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  width: 100%;
+  max-width: 420px;
+  display: block;
+  margin: 0 auto;
+}
+
+.sleeve-info {
+  margin-top: 24px;
+  border-top: 1px solid var(--border-light);
+}
+.sleeve-info-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border-light);
+  font-size: 12px;
+}
+.sleeve-info-row span:first-child {
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 10px;
+  align-self: center;
+}
+.sleeve-info-row span:last-child { font-weight: 600; white-space: nowrap; }
+.sleeve-note {
+  margin-top: 16px;
+  font-size: 11px;
+  color: var(--accent);
+  line-height: 1.6;
+}
+
+/* 套管类型切换选项卡 */
+.sleeve-tabs {
+  display: flex;
+  border: 1px solid var(--border);
+  margin-bottom: 20px;
+}
+.sleeve-tab {
+  flex: 1;
+  padding: 10px 0;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  cursor: pointer;
+  background: transparent;
+  border: none;
+  color: var(--muted);
+  transition: all 0.15s ease;
+}
+.sleeve-tab:not(:last-child) {
+  border-right: 1px solid var(--border);
+}
+.sleeve-tab.active {
+  background: var(--fg);
+  color: var(--bg);
+}
+.sleeve-tab:hover:not(.active) {
+  color: var(--fg);
+}
+
+.page-footer {
+  max-width: 1200px;
+  margin: 24px auto 0;
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+}
+
+.modal-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(255,255,255,0.94);
+  z-index: 1000;
+  justify-content: center;
+  align-items: center;
+}
+.modal-overlay.active { display: flex; }
+.modal {
+  background: var(--bg);
+  border: 2px solid var(--border);
+  padding: 32px;
+  width: 460px;
+  max-height: 85vh;
+  overflow-y: auto;
+}
+.modal h3 {
+  font-size: 16px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 24px;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 12px;
+}
+.modal-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.modal-row label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  min-width: 50px;
+  font-weight: 700;
+}
+.modal-row select, .modal-row input {
+  flex: 1;
+  border: 1px solid var(--border);
+  padding: 8px 10px;
+  font-size: 13px;
+  background: transparent;
+}
+.modal-row select:focus, .modal-row input:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+.modal-btns {
+  display: flex;
+  gap: 8px;
+  margin-top: 24px;
+  justify-content: flex-end;
+}
+.wire-list {
+  max-height: 180px;
+  overflow-y: auto;
+  border: 1px solid var(--border-light);
+  padding: 12px;
+  margin-bottom: 16px;
+}
+.wire-list-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 0;
+  font-size: 13px;
+  border-bottom: 1px solid var(--border-light);
+}
+.wire-list-item:last-child { border-bottom: none; }
+.total-info {
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 16px;
+  padding: 8px 0;
+  border-top: 1px solid var(--border-light);
+}
+
+@media (max-width: 900px) {
+  body { padding: 24px 16px; }
+  .grid-container {
+    grid-template-columns: 1fr;
+    border-top: none;
+    border-bottom: none;
+  }
+  .panel {
+    min-height: auto;
+    border-bottom: 1px solid var(--border);
+    padding: 24px 0;
+  }
+  .panel:not(:last-child) { border-right: none; }
+  .panel-header { margin-bottom: 16px; }
+  #canvas { max-width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<header class="page-header">
+  <h1>线束捆直径计算器</h1>
+  <!-- <p class="subtitle">Wire Harness Diameter Calculator / Swiss Minimal Edition</p> -->
+</header>
+
+<main class="grid-container">
+  <section class="panel inputs">
+    <div class="panel-header">
+      <span class="panel-number">01</span>
+      <h2>线束直径输入</h2>
+    </div>
+    <div id="wireList"></div>
+    <div class="panel-actions">
+      <button class="btn btn-primary" onclick="addWireRow()">添加线束</button>
+      <button class="btn btn-secondary" onclick="addManualRow()">手动输入</button>
+    </div>
+  </section>
+
+  <section class="panel visualization">
+    <div class="panel-header">
+      <span class="panel-number">02</span>
+      <h2>线束捆可视化</h2>
+    </div>
+    <canvas id="canvas" width="420" height="420"></canvas>
+  </section>
+
+  <section class="panel parameters">
+    <div class="panel-header">
+      <span class="panel-number">03</span>
+      <h2>线束捆参数</h2>
+    </div>
+    <div class="param-row">
+      <label>保护材料厚度 L</label>
+      <input type="number" id="thicknessL" value="0" step="0.1" min="0" onchange="updateAll()">
+      <span class="unit">mm</span>
+    </div>
+    <div class="result-box">
+      <div class="result-label">线束捆直径 D</div>
+      <div class="result-value"><span id="bundleDia">0.00</span><span class="result-unit">mm</span></div>
+    </div>
+    <div class="result-box" style="margin-top: 16px;">
+      <div class="result-label">线束捆直径 D（含套管）</div>
+      <div class="result-value"><span id="bundleDiaWithSleeve">0.00</span><span class="result-unit">mm</span></div>
+    </div>
+  </section>
+
+  <section class="panel sleeve">
+    <div class="panel-header">
+      <span class="panel-number">04</span>
+      <h2>套管型号匹配</h2>
+    </div>
+    <div class="sleeve-tabs" style="margin-bottom: 12px;">
+      <button class="sleeve-tab active" id="tabWithRing" onclick="switchRingMode('withRing')">开口支撑环</button>
+      <button class="sleeve-tab" id="tabNoRing" onclick="switchRingMode('noRing')">无开口支撑环</button>
+    </div>
+    <div class="result-box" style="margin-bottom: 16px;">
+      <div class="result-label">开口支撑环型号</div>
+      <div class="result-value" id="supportRingModel" style="font-size: 16px; letter-spacing: 0;">—</div>
+    </div>
+    <div class="sleeve-tabs">
+      <button class="sleeve-tab active" id="tabCEES" onclick="switchSleeveCategory('CEES')">CEES</button>
+      <button class="sleeve-tab" id="tabEN4674" onclick="switchSleeveCategory('EN4674')">EN4674</button>
+    </div>
+    <div class="result-box" style="margin-top: 16px;">
+      <div class="result-label">推荐套管型号</div>
+      <div class="result-value" id="sleeveModel" style="font-size: 16px; letter-spacing: 0;">—</div>
+    </div>
+    <div class="sleeve-note" id="sleeveNote"></div>
+  </section>
+</main>
+
+<footer class="page-footer">
+  <p>计算方法：基于圆面积等效公式与紧密圆排列模拟 | 套管型号匹配：CEES0003 / EN4674-003 / M85049/93</p>
+</footer>
+
+<div class="modal-overlay" id="calcModal">
+  <div class="modal">
+    <h3>输入导线参数</h3>
+    <div class="wire-list" id="modalWireList"></div>
+    <div class="total-info" id="modalTotal">当前线束直径: 0.00 mm</div>
+    <div class="modal-row">
+      <label>线规</label>
+      <select id="modalSpec"><option value="">— 选择线规 —</option></select>
+    </div>
+    <div class="modal-row">
+      <label>根数</label>
+      <input type="number" id="modalCount" value="1" min="1" step="1">
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-secondary" onclick="closeModal()">取消</button>
+      <button class="btn btn-primary" onclick="addModalWire()">添加导线</button>
+      <button class="btn btn-primary" onclick="confirmCalc()">确认计算</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const wireData = {
+  "10-22": 1.27, "10-20": 1.4732, "10-18": 1.778, "10-16": 1.9558,
+  "10-14": 2.3876, "10-12": 2.8194, "10-10": 3.4036, "10-8": 4.953,
+  "10-6": 6.1214, "10-4": 7.874, "10-2": 10.287, "10-1": 11.303,
+  "10-01": 12.319, "10-02": 13.843
+};
+
+let wireBundles = [];
+let currentEditingId = null;
+let currentModalWires = [];
+
+function init() {
+  const select = document.getElementById('modalSpec');
+  for (const spec in wireData) {
+    const opt = document.createElement('option');
+    opt.value = spec;
+    opt.textContent = spec + " (" + wireData[spec] + "mm)";
+    select.appendChild(opt);
+  }
+  addWireRow(); addWireRow(); addWireRow();
+}
+
+function addWireRow() {
+  const id = wireBundles.length;
+  wireBundles.push({ id: id, name: "线束" + (id + 1) + "-线束直径", diameter: 0, isManual: false, wires: [] });
+  renderWireList();
+}
+
+function addManualRow() {
+  const id = wireBundles.length;
+  wireBundles.push({ id: id, name: "线束" + (id + 1) + "-线束直径", diameter: 0, isManual: true, wires: [] });
+  renderWireList();
+}
+
+function removeWireRow(id) {
+  wireBundles = wireBundles.filter(b => b.id !== id);
+  wireBundles.forEach((b, i) => { b.id = i; b.name = "线束" + (i + 1) + "-线束直径"; });
+  renderWireList(); updateAll();
+}
+
+function renderWireList() {
+  const container = document.getElementById('wireList');
+  container.innerHTML = '';
+  wireBundles.forEach(bundle => {
+    const row = document.createElement('div');
+    row.className = bundle.isManual ? 'manual-row' : 'wire-row';
+    const label = document.createElement('label');
+    label.textContent = bundle.name;
+    row.appendChild(label);
+    if (bundle.isManual) {
+      const input = document.createElement('input');
+      input.type = 'number';
+      input.value = bundle.diameter > 0 ? bundle.diameter.toFixed(4) : '';
+      input.placeholder = '输入mm';
+      input.step = '0.0001'; input.min = '0';
+      input.onchange = function() { bundle.diameter = parseFloat(this.value) || 0; updateAll(); };
+      row.appendChild(input);
+      const unit = document.createElement('span');
+      unit.textContent = 'mm';
+      unit.className = 'unit';
+      row.appendChild(unit);
+    } else {
+      const val = document.createElement('span');
+      val.className = 'value';
+      val.textContent = bundle.diameter > 0 ? bundle.diameter.toFixed(4) + ' mm' : '【计算】';
+      val.onclick = () => openCalcModal(bundle.id);
+      row.appendChild(val);
+      const calcBtn = document.createElement('button');
+      calcBtn.className = 'btn btn-calc'; calcBtn.textContent = '计算';
+      calcBtn.onclick = () => openCalcModal(bundle.id);
+      row.appendChild(calcBtn);
+    }
+    if (wireBundles.length > 1) {
+      const delBtn = document.createElement('button');
+      delBtn.className = 'btn btn-remove'; delBtn.textContent = '×';
+      delBtn.onclick = () => removeWireRow(bundle.id);
+      row.appendChild(delBtn);
+    }
+    container.appendChild(row);
+  });
+}
+
+function openCalcModal(bundleId) {
+  currentEditingId = bundleId;
+  currentModalWires = [];
+  const bundle = wireBundles.find(b => b.id === bundleId);
+  if (bundle && bundle.wires && bundle.wires.length > 0) {
+    currentModalWires = JSON.parse(JSON.stringify(bundle.wires));
+  }
+  document.getElementById('modalSpec').value = '';
+  document.getElementById('modalCount').value = 1;
+  renderModalWireList();
+  document.getElementById('calcModal').classList.add('active');
+}
+
+function closeModal() {
+  document.getElementById('calcModal').classList.remove('active');
+  currentEditingId = null; currentModalWires = [];
+}
+
+function addModalWire() {
+  const spec = document.getElementById('modalSpec').value;
+  const count = parseInt(document.getElementById('modalCount').value) || 1;
+  if (!spec) { alert('请选择线规'); return; }
+  currentModalWires.push({ spec: spec, count: count, dia: wireData[spec] });
+  document.getElementById('modalSpec').value = '';
+  document.getElementById('modalCount').value = 1;
+  renderModalWireList();
+}
+
+function removeModalWire(index) {
+  currentModalWires.splice(index, 1);
+  renderModalWireList();
+}
+
+function calcWiresDiameter(wires) {
+  let sum = 0, totalCount = 0, lastDia = 0;
+  wires.forEach(w => {
+    sum += w.dia * w.dia * w.count;
+    totalCount += w.count;
+    lastDia = w.dia;
+  });
+  if (totalCount === 0) return 0;
+  if (totalCount === 1) return lastDia;
+  return Math.sqrt(4 * sum / Math.PI);
+}
+
+function renderModalWireList() {
+  const list = document.getElementById('modalWireList');
+  list.innerHTML = '';
+  currentModalWires.forEach((w, i) => {
+    const item = document.createElement('div');
+    item.className = 'wire-list-item';
+    item.innerHTML = '<span>' + w.spec + ' x ' + w.count + '根 (' + w.dia + 'mm)</span>' +
+      '<button class="btn btn-remove" onclick="removeModalWire(' + i + ')">删除</button>';
+    list.appendChild(item);
+  });
+  const dia = calcWiresDiameter(currentModalWires);
+  document.getElementById('modalTotal').textContent = '当前线束直径: ' + dia.toFixed(4) + ' mm';
+}
+
+function confirmCalc() {
+  if (currentModalWires.length === 0) { alert('请至少添加一根导线'); return; }
+  const bundle = wireBundles.find(b => b.id === currentEditingId);
+  if (bundle) {
+    bundle.diameter = calcWiresDiameter(currentModalWires);
+    bundle.isManual = false;
+    bundle.wires = JSON.parse(JSON.stringify(currentModalWires));
+  }
+  closeModal(); renderWireList(); updateAll();
+}
+
+function calcBundleDiameter(diameters, thicknessL) {
+  if (diameters.length === 0) return 0;
+  if (diameters.length === 1) return diameters[0] + thicknessL * 2;
+  let sum = 0;
+  diameters.forEach(d => { sum += d * d; });
+  return Math.sqrt(4 * sum / Math.PI) + thicknessL * 2;
+}
+
+// ===== 套管型号匹配（CEES0003 EMI 编织套）=====
+// 根据规格表：名义内径 = 规格代号对应的内径值，厚度统一 0.51mm
+// 匹配规则：线束捆直径 D 应 <= 名义内径，取能容纳 D 的最小型号
+const sleeveDataCEES = [
+  { model: "CEES0003-A062",  nominal: 1.6,  min: 0,    max: 1.6,  thickness: 0.51, weight: 5.9   },
+  { model: "CEES0003-A109",  nominal: 2.8,  min: 1.61, max: 2.8,  thickness: 0.51, weight: 12.5  },
+  { model: "CEES0003-A125",  nominal: 3.2,  min: 2.81, max: 3.2,  thickness: 0.51, weight: 15.4  },
+  { model: "CEES0003-A171",  nominal: 4.3,  min: 3.21, max: 4.3,  thickness: 0.51, weight: 21.3  },
+  { model: "CEES0003-A203",  nominal: 5.2,  min: 4.31, max: 5.2,  thickness: 0.51, weight: 41.6  },
+  { model: "CEES0003-A250",  nominal: 6.4,  min: 5.21, max: 6.4,  thickness: 0.51, weight: 51.1  },
+  { model: "CEES0003-A375",  nominal: 9.5,  min: 6.41, max: 9.5,  thickness: 0.51, weight: 58.7  },
+  { model: "CEES0003-A500",  nominal: 12.7, min: 9.51, max: 12.7, thickness: 0.51, weight: 70.8  },
+  { model: "CEES0003-A781",  nominal: 19.8, min: 12.71,max: 19.8, thickness: 0.51, weight: 109.2 },
+  { model: "CEES0003-A1000", nominal: 25.4, min: 19.81,max: 25.4, thickness: 0.51, weight: 111.5 },
+  { model: "CEES0003-A1250", nominal: 31.8, min: 25.41,max: 31.8, thickness: 0.51, weight: 114.8 },
+  { model: "CEES0003-A1500", nominal: 38.1, min: 31.81,max: 38.1, thickness: 0.51, weight: 135.7 },
+  { model: "CEES0003-A2000", nominal: 50.8, min: 38.11,max: 50.8, thickness: 0.51, weight: 195.7 },
+  { model: "CEES0003-A2500", nominal: 63.5, min: 50.81,max: 63.5, thickness: 0.51, weight: 211.8 }
+];
+
+// ===== 开口支撑环 M85049/93 系列 =====
+// A列=内径(mm)，B列=外径(mm)，匹配规则：线束捆直径D <= 内径，取最小型号
+// 套管参照支撑环外径选取
+const supportRingData = [
+  { model: "M85049/93-04", inner: 6.35,  outer: 9.9  },
+  { model: "M85049/93-06", inner: 9.52,  outer: 13.1 },
+  { model: "M85049/93-08", inner: 12.70, outer: 16.3 },
+  { model: "M85049/93-10", inner: 15.88, outer: 19.6 },
+  { model: "M85049/93-12", inner: 19.05, outer: 22.9 },
+  { model: "M85049/93-14", inner: 22.22, outer: 26.5 },
+  { model: "M85049/93-16", inner: 25.40, outer: 29.8 },
+  { model: "M85049/93-18", inner: 28.58, outer: 33.3 },
+  { model: "M85049/93-20", inner: 31.75, outer: 36.8 },
+  { model: "M85049/93-22", inner: 34.92, outer: 40.1 },
+  { model: "M85049/93-24", inner: 38.10, outer: 43.3 },
+  { model: "M85049/93-28", inner: 44.45, outer: 49.6 }
+];
+
+// ===== EN4674-003 系列自卷绕编织套 =====
+// 壁厚 1mm(±0.30)，匹配规则：D 落在 [min, max] 区间内
+const sleeveDataEN4674 = [
+  { model: "EN4674-003-05", min: 0,  max: 5,  thickness: 1.0 },
+  { model: "EN4674-003-08", min: 5,  max: 8,  thickness: 1.0 },
+  { model: "EN4674-003-13", min: 8,  max: 13, thickness: 1.0 },
+  { model: "EN4674-003-16", min: 13, max: 16, thickness: 1.0 },
+  { model: "EN4674-003-19", min: 16, max: 19, thickness: 1.0 },
+  { model: "EN4674-003-25", min: 19, max: 25, thickness: 1.0 },
+  { model: "EN4674-003-32", min: 25, max: 32, thickness: 1.0 },
+  { model: "EN4674-003-38", min: 32, max: 38, thickness: 1.0 },
+  { model: "EN4674-003-45", min: 38, max: 45, thickness: 1.0 }
+];
+
+let currentSleeveCategory = 'CEES'; // CEES 或 EN4674
+let currentRingMode = 'noRing';     // withRing 或 noRing
+
+function switchSleeveCategory(category) {
+  currentSleeveCategory = category;
+  document.getElementById('tabCEES').classList.toggle('active', category === 'CEES');
+  document.getElementById('tabEN4674').classList.toggle('active', category === 'EN4674');
+  updateAll();
+}
+
+function switchRingMode(mode) {
+  currentRingMode = mode;
+  document.getElementById('tabWithRing').classList.toggle('active', mode === 'withRing');
+  document.getElementById('tabNoRing').classList.toggle('active', mode === 'noRing');
+  updateAll();
+}
+
+function getCurrentSleeveThickness() {
+  // CEES 厚度 0.51mm，EN4674 厚度 1.0mm
+  return currentSleeveCategory === 'CEES' ? 0.51 : 1.0;
+}
+
+// 根据线束捆直径匹配开口支撑环（D <= 内径，取最小型号）
+function matchSupportRing(bundleDia) {
+  if (bundleDia <= 0) return null;
+  for (const r of supportRingData) {
+    if (bundleDia <= r.inner) {
+      return { model: r.model, inner: r.inner, outer: r.outer };
+    }
+  }
+  // 超出最大规格，返回最后一个
+  const last = supportRingData[supportRingData.length - 1];
+  return { model: last.model, inner: last.inner, outer: last.outer, note: "超出最大规格" };
+}
+
+// 根据支撑环外径匹配套管（外径 <= nominal，取最小型号）
+function matchSleeveByRingOuter(outerDia) {
+  if (outerDia <= 0) return null;
+  const data = currentSleeveCategory === 'CEES' ? sleeveDataCEES : sleeveDataEN4674;
+  for (const s of data) {
+    const nominal = s.nominal || s.max; // CEES用nominal，EN4674用max
+    if (outerDia <= nominal) {
+      return { model: s.model, note: "" };
+    }
+  }
+  const last = data[data.length - 1];
+  const lastNominal = last.nominal || last.max;
+  return { model: "—", note: "支撑环外径超出最大适用范围 " + lastNominal.toFixed(1) + " mm，无匹配套管" };
+}
+
+function matchSleeveCEES(d) {
+  if (d <= 0) return null;
+  for (const s of sleeveDataCEES) {
+    if (d <= s.nominal) {
+      return { model: s.model, note: "" };
+    }
+  }
+  const last = sleeveDataCEES[sleeveDataCEES.length - 1];
+  return { model: "—", note: "直径超出最大适用范围 " + last.nominal.toFixed(1) + " mm，无匹配型号" };
+}
+
+function matchSleeveEN4674(d) {
+  if (d <= 0) return null;
+  for (const s of sleeveDataEN4674) {
+    if (d > s.min && d <= s.max) {
+      return { model: s.model, note: "" };
+    }
+  }
+  if (d <= sleeveDataEN4674[0].max) {
+    return { model: sleeveDataEN4674[0].model, note: "直径低于最小范围，已推荐最小规格" };
+  }
+  const last = sleeveDataEN4674[sleeveDataEN4674.length - 1];
+  return { model: "—", note: "直径超出最大适用范围 " + last.max + " mm，无匹配型号" };
+}
+
+function updateSleeve(bundleDia) {
+  const modelEl = document.getElementById('sleeveModel');
+  const noteEl = document.getElementById('sleeveNote');
+  const ringModelEl = document.getElementById('supportRingModel');
+  
+  if (currentRingMode === 'withRing') {
+    // 开口支撑环模式：先匹配支撑环，再用支撑环外径匹配当前类型的套管
+    const ring = matchSupportRing(bundleDia);
+    if (!ring) {
+      ringModelEl.textContent = '—';
+      modelEl.textContent = '—';
+      noteEl.textContent = '';
+      return;
+    }
+    ringModelEl.textContent = ring.model;
+    
+    const sleeve = matchSleeveByRingOuter(ring.outer);
+    if (!sleeve) {
+      modelEl.textContent = '—';
+      noteEl.textContent = '';
+      return;
+    }
+    modelEl.textContent = sleeve.model;
+    noteEl.textContent = sleeve.note;
+  } else {
+    // 无开口支撑环模式：直接按线束捆直径匹配当前类型的套管
+    ringModelEl.textContent = '—';
+    let m;
+    if (currentSleeveCategory === 'CEES') {
+      m = matchSleeveCEES(bundleDia);
+    } else {
+      m = matchSleeveEN4674(bundleDia);
+    }
+    if (!m) {
+      modelEl.textContent = '—';
+      noteEl.textContent = '';
+      return;
+    }
+    modelEl.textContent = m.model;
+    noteEl.textContent = m.note;
+  }
+}
+
+function updateAll() {
+  const thicknessL = parseFloat(document.getElementById('thicknessL').value) || 0;
+  const validDiameters = wireBundles.filter(b => b.diameter > 0).map(b => b.diameter);
+  const bundleDia = calcBundleDiameter(validDiameters, thicknessL);
+  document.getElementById('bundleDia').textContent = bundleDia.toFixed(4);
+  
+  // 含套管直径 = 线束捆直径 D + 当前套管厚度 * 2
+  const sleeveThickness = getCurrentSleeveThickness();
+  const bundleDiaWithSleeve = bundleDia + sleeveThickness * 2;
+  document.getElementById('bundleDiaWithSleeve').textContent = bundleDiaWithSleeve.toFixed(4);
+  
+  updateSleeve(bundleDia);
+  drawVisualization(validDiameters, thicknessL, bundleDia);
+}
+
+// ===== 几何工具函数 =====
+
+function tangentTwoCircles(c1, c2, r3) {
+  const dx = c2.x - c1.x, dy = c2.y - c1.y;
+  const d = Math.sqrt(dx*dx + dy*dy);
+  const r1 = c1.r + r3, r2 = c2.r + r3;
+
+  if (d < 0.001 || d > r1 + r2 + 0.001 || d < Math.abs(r1 - r2) - 0.001) return [];
+
+  const a = (r1*r1 - r2*r2 + d*d) / (2*d);
+  const h2 = r1*r1 - a*a;
+  if (h2 < -0.001) return [];
+  const h = Math.sqrt(Math.max(0, h2));
+
+  const xm = c1.x + a * dx / d;
+  const ym = c1.y + a * dy / d;
+  const rx = -dy * (h / d);
+  const ry = dx * (h / d);
+
+  if (h < 0.001) return [{ x: xm, y: ym }];
+  return [
+    { x: xm + rx, y: ym + ry },
+    { x: xm - rx, y: ym - ry }
+  ];
+}
+
+function tangentThreeCircles(c1, c2, c3, r4) {
+  let x = (c1.x + c2.x + c3.x) / 3;
+  let y = (c1.y + c2.y + c3.y) / 3;
+
+  const target1 = c1.r + r4;
+  const target2 = c2.r + r4;
+  const target3 = c3.r + r4;
+
+  for (let iter = 0; iter < 200; iter++) {
+    const d1 = Math.sqrt((x - c1.x)**2 + (y - c1.y)**2);
+    const d2 = Math.sqrt((x - c2.x)**2 + (y - c2.y)**2);
+    const d3 = Math.sqrt((x - c3.x)**2 + (y - c3.y)**2);
+
+    const f1 = d1 - target1;
+    const f2 = d2 - target2;
+    const f3 = d3 - target3;
+
+    if (Math.abs(f1) < 0.0001 && Math.abs(f2) < 0.0001 && Math.abs(f3) < 0.0001) {
+      return { x: x, y: y };
+    }
+
+    const eps = 0.0001;
+    const d1dx = (Math.sqrt((x+eps-c1.x)**2 + (y-c1.y)**2) - d1) / eps;
+    const d1dy = (Math.sqrt((x-c1.x)**2 + (y+eps-c1.y)**2) - d1) / eps;
+    const d2dx = (Math.sqrt((x+eps-c2.x)**2 + (y-c2.y)**2) - d2) / eps;
+    const d2dy = (Math.sqrt((x-c2.x)**2 + (y+eps-c2.y)**2) - d2) / eps;
+    const d3dx = (Math.sqrt((x+eps-c3.x)**2 + (y-c3.y)**2) - d3) / eps;
+    const d3dy = (Math.sqrt((x-c3.x)**2 + (y+eps-c3.y)**2) - d3) / eps;
+
+    const gradX = 2 * (f1*d1dx + f2*d2dx + f3*d3dx);
+    const gradY = 2 * (f1*d1dy + f2*d2dy + f3*d3dy);
+
+    const step = 0.5 / (1 + iter * 0.05);
+    x -= gradX * step;
+    y -= gradY * step;
+  }
+
+  const d1 = Math.sqrt((x - c1.x)**2 + (y - c1.y)**2);
+  const d2 = Math.sqrt((x - c2.x)**2 + (y - c2.y)**2);
+  const d3 = Math.sqrt((x - c3.x)**2 + (y - c3.y)**2);
+
+  const err = Math.abs(d1 - target1) + Math.abs(d2 - target2) + Math.abs(d3 - target3);
+  if (err > 0.1) return null;
+
+  return { x: x, y: y };
+}
+
+function packCirclesRealistic(diameters) {
+  if (diameters.length === 0) return [];
+
+  const circles = diameters.map((d, i) => ({ d, r: d/2, idx: i }))
+    .sort((a, b) => b.d - a.d);
+
+  const positions = [];
+
+  positions.push({ x: 0, y: 0, r: circles[0].r, d: circles[0].d, idx: circles[0].idx });
+
+  if (circles.length >= 2) {
+    positions.push({
+      x: circles[0].r + circles[1].r, y: 0,
+      r: circles[1].r, d: circles[1].d, idx: circles[1].idx
+    });
+  }
+
+  for (let i = 2; i < circles.length; i++) {
+    const c = circles[i];
+    let bestX = 0, bestY = 0, bestScore = Infinity;
+    let found = false;
+
+    const isSmall = c.d < circles[0].d * 0.45;
+
+    for (let j = 0; j < positions.length; j++) {
+      for (let k = j + 1; k < positions.length; k++) {
+        const pj = positions[j], pk = positions[k];
+        const sols = tangentTwoCircles(pj, pk, c.r);
+
+        for (const sol of sols) {
+          let valid = true;
+          for (const p of positions) {
+            const dist = Math.sqrt((sol.x - p.x)**2 + (sol.y - p.y)**2);
+            if (dist < p.r + c.r - 0.001) { valid = false; break; }
+          }
+          if (!valid) continue;
+
+          const distToCenter = Math.sqrt(sol.x*sol.x + sol.y*sol.y);
+          let extraBonus = 0;
+          for (const p of positions) {
+            if (p === pj || p === pk) continue;
+            const d3 = Math.sqrt((sol.x - p.x)**2 + (sol.y - p.y)**2);
+            const gap = Math.abs(d3 - (p.r + c.r));
+            if (gap < 0.5) extraBonus -= 5;
+          }
+
+          const score = distToCenter + extraBonus;
+          if (score < bestScore) {
+            bestX = sol.x; bestY = sol.y; bestScore = score;
+            found = true;
+          }
+        }
+      }
+    }
+
+    if (isSmall && positions.length >= 3) {
+      for (let j = 0; j < positions.length; j++) {
+        for (let k = j + 1; k < positions.length; k++) {
+          for (let m = k + 1; m < positions.length; m++) {
+            const sol = tangentThreeCircles(positions[j], positions[k], positions[m], c.r);
+            if (!sol) continue;
+
+            let valid = true;
+            for (const p of positions) {
+              const dist = Math.sqrt((sol.x - p.x)**2 + (sol.y - p.y)**2);
+              if (dist < p.r + c.r - 0.001) { valid = false; break; }
+            }
+            if (!valid) continue;
+
+            const distToCenter = Math.sqrt(sol.x*sol.x + sol.y*sol.y);
+            if (distToCenter < bestScore) {
+              bestX = sol.x; bestY = sol.y; bestScore = distToCenter;
+              found = true;
+            }
+          }
+        }
+      }
+    }
+
+    if (!found) {
+      for (const p of positions) {
+        const targetDist = p.r + c.r;
+        for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 72) {
+          const tx = p.x + Math.cos(angle) * targetDist;
+          const ty = p.y + Math.sin(angle) * targetDist;
+
+          let valid = true;
+          for (const pk of positions) {
+            const dist = Math.sqrt((tx - pk.x)**2 + (ty - pk.y)**2);
+            if (dist < pk.r + c.r - 0.001) { valid = false; break; }
+          }
+
+          if (valid) {
+            const distToCenter = Math.sqrt(tx*tx + ty*ty);
+            if (distToCenter < bestScore) {
+              bestX = tx; bestY = ty; bestScore = distToCenter;
+              found = true;
+            }
+          }
+        }
+      }
+    }
+
+    if (found) {
+      positions.push({ x: bestX, y: bestY, r: c.r, d: c.d, idx: c.idx });
+    } else {
+      const maxBound = Math.max(...positions.map(p => Math.sqrt(p.x*p.x + p.y*p.y) + p.r));
+      const angle = (i / circles.length) * Math.PI * 2;
+      const dist = maxBound + c.r;
+      positions.push({
+        x: Math.cos(angle) * dist, y: Math.sin(angle) * dist,
+        r: c.r, d: c.d, idx: c.idx
+      });
+    }
+  }
+
+  const result = new Array(diameters.length);
+  positions.forEach(p => { result[p.idx] = p; });
+  return result;
+}
+
+function computeBoundingCircle(positions) {
+  if (positions.length === 0) return { x: 0, y: 0, r: 0 };
+  if (positions.length === 1) return { x: positions[0].x, y: positions[0].y, r: positions[0].r };
+
+  let cx = 0, cy = 0;
+  positions.forEach(p => { cx += p.x; cy += p.y; });
+  cx /= positions.length; cy /= positions.length;
+
+  let maxR = 0;
+  positions.forEach(p => {
+    const d = Math.sqrt((p.x - cx)**2 + (p.y - cy)**2) + p.r;
+    if (d > maxR) maxR = d;
+  });
+
+  let bestCx = cx, bestCy = cy, bestR = maxR;
+
+  for (let i = 0; i < positions.length; i++) {
+    for (let j = i + 1; j < positions.length; j++) {
+      const pi = positions[i], pj = positions[j];
+      const dij = Math.sqrt((pj.x - pi.x)**2 + (pj.y - pi.y)**2);
+      if (dij < 0.001) continue;
+
+      const t = (dij + pj.r - pi.r) / 2;
+      const ux = (pj.x - pi.x) / dij;
+      const uy = (pj.y - pi.y) / dij;
+      const tcx = pi.x + ux * t;
+      const tcy = pi.y + uy * t;
+      const tR = t + pi.r;
+
+      let valid = true;
+      for (let k = 0; k < positions.length; k++) {
+        const pk = positions[k];
+        const d = Math.sqrt((pk.x - tcx)**2 + (pk.y - tcy)**2);
+        if (d + pk.r > tR + 0.001) { valid = false; break; }
+      }
+      if (valid && tR < bestR) { bestCx = tcx; bestCy = tcy; bestR = tR; }
+
+      const t2 = (dij + pi.r - pj.r) / 2;
+      const tcx2 = pj.x - ux * t2;
+      const tcy2 = pj.y - uy * t2;
+      const tR2 = t2 + pj.r;
+
+      valid = true;
+      for (let k = 0; k < positions.length; k++) {
+        const pk = positions[k];
+        const d = Math.sqrt((pk.x - tcx2)**2 + (pk.y - tcy2)**2);
+        if (d + pk.r > tR2 + 0.001) { valid = false; break; }
+      }
+      if (valid && tR2 < bestR) { bestCx = tcx2; bestCy = tcy2; bestR = tR2; }
+    }
+  }
+
+  for (let i = 0; i < positions.length; i++) {
+    for (let j = i + 1; j < positions.length; j++) {
+      for (let k = j + 1; k < positions.length; k++) {
+        const pi = positions[i], pj = positions[j], pk = positions[k];
+        const sol = solveBoundingThree(positions, pi, pj, pk);
+        if (sol && sol.r < bestR) { bestCx = sol.x; bestCy = sol.y; bestR = sol.r; }
+      }
+    }
+  }
+
+  return { x: bestCx, y: bestCy, r: bestR };
+}
+
+function solveBoundingThree(allPositions, c1, c2, c3) {
+  let x = (c1.x + c2.x + c3.x) / 3;
+  let y = (c1.y + c2.y + c3.y) / 3;
+
+  for (let iter = 0; iter < 200; iter++) {
+    let R = 0;
+    for (const p of allPositions) {
+      const d = Math.sqrt((x - p.x)**2 + (y - p.y)**2) + p.r;
+      if (d > R) R = d;
+    }
+
+    const d1 = Math.sqrt((x - c1.x)**2 + (y - c1.y)**2) + c1.r - R;
+    const d2 = Math.sqrt((x - c2.x)**2 + (y - c2.y)**2) + c2.r - R;
+    const d3 = Math.sqrt((x - c3.x)**2 + (y - c3.y)**2) + c3.r - R;
+
+    if (Math.abs(d1) < 0.0001 && Math.abs(d2) < 0.0001 && Math.abs(d3) < 0.0001) {
+      return { x: x, y: y, r: R };
+    }
+
+    const eps = 0.0001;
+    const grad = [];
+    for (const p of [c1, c2, c3]) {
+      const d = Math.sqrt((x - p.x)**2 + (y - p.y)**2);
+      const ddx = (Math.sqrt((x+eps-p.x)**2 + (y-p.y)**2) - d) / eps;
+      const ddy = (Math.sqrt((x-p.x)**2 + (y+eps-p.y)**2) - d) / eps;
+      grad.push({ dx: ddx, dy: ddy });
+    }
+
+    const f1 = Math.sqrt((x - c1.x)**2 + (y - c1.y)**2) + c1.r - R;
+    const f2 = Math.sqrt((x - c2.x)**2 + (y - c2.y)**2) + c2.r - R;
+    const f3 = Math.sqrt((x - c3.x)**2 + (y - c3.y)**2) + c3.r - R;
+
+    const gradX = 2 * (f1*grad[0].dx + f2*grad[1].dx + f3*grad[2].dx);
+    const gradY = 2 * (f1*grad[0].dy + f2*grad[1].dy + f3*grad[2].dy);
+
+    x -= gradX * 0.05;
+    y -= gradY * 0.05;
+  }
+
+  let R = 0;
+  for (const p of allPositions) {
+    const d = Math.sqrt((x - p.x)**2 + (y - p.y)**2) + p.r;
+    if (d > R) R = d;
+  }
+  return { x: x, y: y, r: R };
+}
+
+// ===== Canvas 可视化（瑞士极简配色）=====
+function drawVisualization(diameters, thicknessL, bundleDia) {
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const cx = W / 2, cy = H / 2;
+
+  ctx.clearRect(0, 0, W, H);
+
+  if (diameters.length === 0) {
+    ctx.fillStyle = '#666666';
+    ctx.font = '12px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('请先计算线束直径', cx, cy);
+    return;
+  }
+
+  const positions = packCirclesRealistic(diameters);
+  const bounding = computeBoundingCircle(positions);
+  const totalR = bounding.r + thicknessL;
+
+  const padding = 55;
+  const available = Math.min(W, H) - padding * 2;
+  const scale = available / (totalR * 2);
+
+  const offsetX = cx - bounding.x * scale;
+  const offsetY = cy - bounding.y * scale;
+
+  if (thicknessL > 0) {
+    const innerR = bounding.r * scale;
+    const outerR = totalR * scale;
+
+    // 保护材料区域：内外圆之间的圆环用纯色低饱和度填充
+    ctx.beginPath();
+    ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+    ctx.arc(cx, cy, innerR, 0, Math.PI * 2, true);
+    ctx.fillStyle = 'rgba(227, 30, 36, 0.10)';
+    ctx.fill();
+
+    // 保护材料外边界（红色实线）
+    ctx.beginPath();
+    ctx.arc(cx, cy, outerR, 0, Math.PI * 2);
+    ctx.strokeStyle = '#E31E24';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // 线束捆内边界：与最外侧保护圆同心，用虚线显示
+    ctx.beginPath();
+    ctx.arc(cx, cy, innerR, 0, Math.PI * 2);
+    ctx.strokeStyle = '#111111';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 保护材料厚度 L 标注（仅保留 L 文字）
+    const angle = -Math.PI * 0.75;
+    const midR = (innerR + outerR) / 2;
+    const labelX = cx + Math.cos(angle) * midR;
+    const labelY = cy + Math.sin(angle) * midR;
+    ctx.fillStyle = '#E31E24';
+    ctx.font = 'bold 12px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('L', labelX, labelY);
+  } else {
+    ctx.beginPath();
+    ctx.arc(cx, cy, bounding.r * scale, 0, Math.PI * 2);
+    ctx.strokeStyle = '#111111';
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([6, 4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  positions.forEach((p, i) => {
+    const x = offsetX + p.x * scale;
+    const y = offsetY + p.y * scale;
+    const r = p.r * scale;
+
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fillStyle = '#f5f5f5'; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.strokeStyle = '#111111'; ctx.lineWidth = 1.5; ctx.stroke();
+
+    ctx.save();
+    ctx.beginPath(); ctx.arc(x, y, r - 1, 0, Math.PI * 2); ctx.clip();
+    ctx.strokeStyle = 'rgba(17, 17, 17, 0.08)';
+    ctx.lineWidth = 0.5;
+    for (let ly = y - r; ly < y + r; ly += 4) {
+      ctx.beginPath(); ctx.moveTo(x - r, ly); ctx.lineTo(x + r, ly); ctx.stroke();
+    }
+    for (let lx = x - r; lx < x + r; lx += 4) {
+      ctx.beginPath(); ctx.moveTo(lx, y - r); ctx.lineTo(lx, y + r); ctx.stroke();
+    }
+    ctx.restore();
+
+    ctx.fillStyle = '#111111';
+    ctx.font = '500 10px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('D' + (p.idx + 1), x, y);
+  });
+
+  positions.forEach(p => {
+    const x = offsetX + p.x * scale;
+    const y = offsetY + p.y * scale;
+    const r = p.r * scale;
+    const angle = Math.atan2(p.y - bounding.y, p.x - bounding.x);
+    const labelDist = r + 20;
+    const lx = x + Math.cos(angle) * labelDist;
+    const ly = y + Math.sin(angle) * labelDist;
+
+    ctx.strokeStyle = '#111111';
+    ctx.lineWidth = 0.75;
+    ctx.beginPath();
+    ctx.moveTo(x + Math.cos(angle) * r, y + Math.sin(angle) * r);
+    ctx.lineTo(lx, ly); ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(x + Math.cos(angle) * r, y + Math.sin(angle) * r, 2, 0, Math.PI*2);
+    ctx.fillStyle = '#111111'; ctx.fill();
+
+    const text = 'D' + (p.idx + 1) + '=' + p.d.toFixed(2);
+    ctx.font = '10px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif';
+    const tw = ctx.measureText(text).width;
+    ctx.fillStyle = 'rgba(255,255,255,0.95)';
+    ctx.fillRect(lx - tw/2 - 3, ly - 7, tw + 6, 14);
+    ctx.fillStyle = '#111111';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(text, lx, ly);
+  });
+
+  if (bundleDia > 0) {
+    ctx.fillStyle = '#111111';
+    ctx.font = '700 11px -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('D = ' + bundleDia.toFixed(2) + ' mm', cx, H - 14);
+  }
+}
+
+init(); updateAll();
+</script>
+</body>
+</html>
